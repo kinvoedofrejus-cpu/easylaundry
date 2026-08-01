@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EasyLaundry — Gestion de Blanchisserie</title>
+<meta name="description" content="Logiciel EasyLaundry pour la gestion des commandes, des clients et du suivi de blanchisserie.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0a1a3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EasyLaundry">
+<style>
+:root{
+  --kraft:#eef2fb;
+  --kraft-dark:#dbe4f7;
+  --paper:#ffffff;
+  --ink:#12318f;
+  --ink-light:#2f6fe0;
+  --bleu-nuit:#0a1a3f;
+  --bleu-nuit-2:#123a94;
+  --orange:#f2790a;
+  --orange-dark:#cf6300;
+  --orange-clair:#ffb02e;
+  --sauge:#16a34a;
+  --alerte-bg:#fdecea;
+  --alerte-txt:#b3261e;
+  --texte:#1a2233;
+  --texte-clair:#5c6884;
+  --ligne:#dde3f2;
+  --radius:16px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(160deg, var(--bleu-nuit) 0%, var(--bleu-nuit-2) 48%, #1b4fc4 100%);
+  color:var(--texte);
+  min-height:100vh;
+}
+h1,h2,h3,.brand{font-family:Georgia,"Times New Roman",serif;}
+button{font-family:inherit;cursor:pointer;}
+input,select{font-family:inherit;}
+
+/* ---------- ECRAN DE CONNEXION ---------- */
+#ecran-connexion, #ecran-activation{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(circle at 22% 20%, rgba(242,121,10,0.35), transparent 42%),
+    radial-gradient(circle at 82% 78%, rgba(47,111,224,0.45), transparent 45%);
+  flex-direction:column;
+  padding:24px;
+}
+.carte-connexion-enveloppe{width:100%; max-width:380px;}
+.carte-connexion{
+  background:var(--paper); border-radius:22px; padding:34px 30px;
+  box-shadow:0 25px 60px rgba(4,12,35,0.45);
+}
+.brand{color:var(--ink); font-size:22px; font-weight:700; margin:0 0 4px 0;}
+.brand span{color:var(--orange);}
+.brand-sub{color:var(--texte-clair); font-size:13px; margin:0 0 22px 0;}
+.champ{margin-bottom:16px;}
+.champ label{display:block; font-size:12.5px; font-weight:600; color:var(--ink); margin-bottom:6px;}
+.champ input, .champ select{
+  width:100%; padding:11px 12px; border:1.5px solid var(--ligne); border-radius:8px;
+  font-size:14.5px; color:var(--texte); background:var(--kraft);
+}
+.champ input:focus, .champ select:focus{outline:none; border-color:var(--ink-light); background:#fff;}
+.btn{border:none; border-radius:10px; font-weight:700; cursor:pointer; transition:filter .15s;}
+.btn-primaire{
+  width:100%; padding:13px; background:linear-gradient(135deg, var(--orange), var(--orange-dark));
+  color:#fff; font-size:15px; box-shadow:0 8px 18px rgba(242,121,10,0.35);
+}
+.btn-primaire:hover{filter:brightness(1.06);}
+.btn-accent{
+  background:linear-gradient(135deg, var(--ink-light), var(--ink)); color:#fff;
+  padding:10px 18px; font-size:13.5px; box-shadow:0 4px 12px rgba(18,49,143,0.3);
+}
+.btn-accent:hover{filter:brightness(1.08);}
+.btn-discret{
+  background:var(--kraft); color:var(--ink); padding:10px 16px; font-size:13.5px; border:1.5px solid var(--ligne);
+}
+.btn-discret:hover{background:var(--kraft-dark);}
+.erreur-connexion{color:var(--alerte-txt); font-size:13px; min-height:18px; margin-top:6px;}
+.aide-compte{font-size:11.5px; color:var(--texte-clair); text-align:center; margin-top:16px;}
+
+/* ---------- BARRE DU HAUT ---------- */
+.barre-haut{
+  background:var(--bleu-nuit); color:#fff; display:flex; align-items:center; justify-content:space-between;
+  padding:12px 26px; box-shadow:0 3px 14px rgba(0,0,0,0.25); flex-wrap:wrap; gap:10px;
+}
+.info-utilisateur{display:flex; align-items:center; gap:12px; font-size:13px; flex-wrap:wrap;}
+.pastille-role{background:var(--orange); color:#fff; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase;}
+.lien-deconnexion{color:#ffd9ad; font-size:12.5px; text-decoration:none; font-weight:600;}
+.lien-deconnexion:hover{text-decoration:underline;}
+
+/* ---------- ONGLETS ---------- */
+.onglets{display:flex; gap:2px; background:var(--bleu-nuit-2); padding:0 18px; overflow-x:auto;}
+.onglet{
+  background:transparent; border:none; color:#c7d3f2; padding:13px 16px; font-size:13px; font-weight:600;
+  border-bottom:3px solid transparent; white-space:nowrap;
+}
+.onglet.actif{color:#fff; border-bottom-color:var(--orange);}
+.onglet:hover{color:#fff;}
+
+.contenu{padding:26px; max-width:1300px; margin:0 auto;}
+.entete-vue{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
+.entete-vue h2{color:#fff; font-size:19px; margin:0;}
+.barre-actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+
+.vue{display:none;}
+.vue.active{display:block;}
+
+/* ---------- TABLEAUX ---------- */
+table{width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 10px rgba(18,49,143,0.06);}
+thead tr{background:var(--kraft);}
+th{text-align:left; padding:11px 14px; font-size:11.5px; text-transform:uppercase; letter-spacing:0.03em; color:var(--ink); border-bottom:2px solid var(--ligne);}
+td{padding:11px 14px; font-size:13.5px; border-bottom:1px solid var(--ligne); color:var(--texte);}
+tbody tr:hover{background:var(--kraft);}
+tbody tr:last-child td{border-bottom:none;}
+.action-lien{background:none; border:none; color:var(--ink-light); cursor:pointer; font-size:12.5px; font-weight:600; padding:2px 4px;}
+.action-lien:hover{text-decoration:underline;}
+.action-lien.danger{color:var(--alerte-txt);}
+
+/* ---------- PASTILLES STATUT ---------- */
+.badge-statut{padding:4px 11px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.02em; white-space:nowrap;}
+.badge-recu{background:#fde8d8; color:#b45309;}
+.badge-en_cours{background:#dbeafe; color:#1d4ed8;}
+.badge-pret{background:#dcfce7; color:#15803d;}
+.badge-livre{background:#e5e7eb; color:#374151;}
+
+/* ---------- CAISSE / NOUVELLE COMMANDE ---------- */
+.grille-caisse{display:flex; gap:20px; align-items:flex-start;}
+.zone-panier{flex:2; min-width:0;}
+.panneau-resume{
+  flex:1; min-width:280px; background:#fff; border:1px solid var(--ligne); border-radius:var(--radius);
+  padding:20px; position:sticky; top:16px;
+}
+.recherche-produit{display:flex; gap:8px; margin-bottom:6px;}
+.recherche-produit input{flex:1; padding:11px 12px; border:1.5px solid var(--ligne); border-radius:8px; font-size:14px;}
+#suggestions-caisse{position:relative;}
+.suggestions{
+  background:#fff; border:1px solid var(--ligne); border-radius:10px; box-shadow:0 10px 26px rgba(10,26,63,0.18);
+  margin-bottom:10px; overflow:hidden;
+}
+.suggestion-item{padding:10px 14px; display:flex; justify-content:space-between; cursor:pointer; font-size:13.5px;}
+.suggestion-item:hover{background:var(--kraft);}
+.suggestion-item .tarif-tag{color:var(--texte-clair); font-size:12px;}
+.label-panneau{font-size:11.5px; text-transform:uppercase; letter-spacing:0.03em; color:var(--texte-clair); font-weight:700; margin:14px 0 6px 0;}
+.label-panneau:first-child{margin-top:0;}
+.total-caisse{font-family:'Courier New',monospace; font-size:28px; font-weight:700; color:var(--ink);}
+.modes-paiement{display:flex; gap:6px;}
+.mode-btn{flex:1; padding:9px 4px; border:1.5px solid var(--ligne); background:#fff; border-radius:8px; font-size:12.5px; font-weight:600; color:var(--texte-clair);}
+.mode-btn.selectionne{background:var(--ink); border-color:var(--ink); color:#fff;}
+.monnaie-rendue{font-size:13px; color:var(--texte-clair); margin-top:6px; min-height:18px;}
+.qte-stepper{display:flex; align-items:center; gap:6px;}
+.qte-stepper button{width:26px; height:26px; border-radius:6px; border:1px solid var(--ligne); background:var(--kraft); font-weight:700;}
+.qte-stepper input{width:56px; text-align:center; padding:5px; border:1px solid var(--ligne); border-radius:6px;}
+
+/* ---------- CARTES STAT ---------- */
+.cartes-stats{display:flex; gap:16px; margin-bottom:22px; flex-wrap:wrap;}
+.carte-stat{
+  background:#fff; border:1px solid var(--ligne); border-radius:var(--radius);
+  padding:18px 22px; flex:1; min-width:180px;
+  box-shadow:0 2px 10px rgba(18,49,143,0.06);
+  border-top:3px solid var(--ink-light);
+}
+.carte-stat .valeur{font-family:'Courier New',monospace; font-size:24px; font-weight:700; color:var(--ink);}
+.carte-stat .libelle{font-size:12px; color:var(--texte-clair); text-transform:uppercase; letter-spacing:0.03em; margin-top:4px;}
+
+/* ---------- MODALES ---------- */
+.fond-modale{
+  display:none; position:fixed; inset:0; background:rgba(10,26,63,0.55);
+  align-items:center; justify-content:center; z-index:100; padding:20px;
+}
+.fond-modale.active{display:flex;}
+.modale{
+  background:var(--paper); border-radius:22px; padding:30px;
+  width:100%; max-width:440px; max-height:88vh; overflow-y:auto;
+  box-shadow:0 25px 60px rgba(4,12,35,0.4);
+}
+.modale.large{max-width:640px;}
+.modale h3{color:var(--ink); margin:0 0 20px 0; font-size:18px;}
+.modale .champ input, .modale .champ select{background:#fff;}
+.actions-modale{display:flex; gap:10px; margin-top:24px;}
+.actions-modale .btn{flex:1;}
+
+@media (max-width: 820px){
+  .grille-caisse{flex-direction:column;}
+  .panneau-resume{width:100%; position:static;}
+  .contenu{padding:16px;}
+}
+
+/* ---------- Impression rapports/listes ---------- */
+.bouton-imprimer{
+  background:linear-gradient(135deg, #22c55e, var(--sauge)); color:#fff; border:none; border-radius:10px;
+  padding:9px 16px; font-size:13px; font-weight:700; cursor:pointer;
+  box-shadow:0 4px 12px rgba(22,163,74,0.35);
+}
+.bouton-imprimer:hover{filter:brightness(1.07);}
+.entete-impression{ display:none; }
+#zone-ticket-impression{ display:none; }
+
+@media print{
+  #ecran-connexion, .barre-haut, .onglets, .barre-outils, .fond-modale, button, .bouton-imprimer{
+    display:none !important;
+  }
+  #app{ display:block !important; }
+  .vue{ display:none !important; }
+  .vue.impression-active{ display:block !important; }
+  .contenu{ padding:0; }
+  body{ background:#fff; }
+  .entete-impression{
+    display:block; margin-bottom:16px; border-bottom:2px solid #000; padding-bottom:10px;
+  }
+  .entete-impression h2{ margin:0 0 4px 0; }
+  .entete-impression p{ margin:0; font-size:12px; color:#555; }
+  table{ box-shadow:none !important; }
+  .carte-stat{ box-shadow:none !important; border:1px solid #999 !important; }
+
+  /* Ticket de commande (isolé, hors #app) */
+  body.impression-ticket-active > *{ display:none !important; }
+  body.impression-ticket-active #zone-ticket-impression{
+    display:block !important; padding:0; margin:0 auto; max-width:320px; font-family:'Courier New',monospace;
+  }
+  #zone-ticket-impression h2{font-size:16px; text-align:center; margin:0 0 4px 0;}
+  #zone-ticket-impression p{margin:2px 0; font-size:12px;}
+  #zone-ticket-impression table{box-shadow:none; width:100%; font-size:11.5px;}
+  #zone-ticket-impression td, #zone-ticket-impression th{padding:4px 2px; border-bottom:1px dashed #999;}
+  #zone-ticket-impression .ligne-sep{border-top:1px dashed #000; margin:8px 0;}
+  #zone-ticket-impression .total-ticket{font-size:15px; font-weight:700; text-align:right; margin-top:8px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ BOUTON D'INSTALLATION PWA ============ -->
+<button id="btn-installer-pwa" onclick="installerPWA()" style="display:none;position:fixed;bottom:20px;right:20px;z-index:9999;align-items:center;gap:8px;background:linear-gradient(135deg, var(--orange), var(--orange-dark));color:#fff;border:none;border-radius:50px;padding:12px 20px;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(242,121,10,0.45);cursor:pointer;">
+  ⬇️ Installer l'application
+</button>
+
+<!-- ============ ECRAN D'ACTIVATION (LICENCE) ============ -->
+<div id="ecran-activation" style="display:none;">
+  <div class="carte-connexion-enveloppe">
+  <div class="carte-connexion">
+    <p class="brand" style="text-align:center;" id="titre-activation">🔒 Activation d'EasyLaundry</p>
+    <p class="brand-sub" style="text-align:center;" id="sous-titre-activation">Ce logiciel nécessite une clé de licence</p>
+    <div class="champ">
+      <label>Votre nom</label>
+      <input type="text" id="input-nom-activation" placeholder="Nom de la blanchisserie / du responsable" autocomplete="off">
+    </div>
+    <div class="champ">
+      <label>Clé de licence</label>
+      <input type="text" id="input-cle-licence" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+    </div>
+    <button class="btn btn-primaire" onclick="activerLicence()">Activer</button>
+    <div class="erreur-connexion" id="erreur-activation"></div>
+    <p class="aide-compte">Clé fournie par KINVOS lors de l'achat ou du renouvellement du logiciel.</p>
+  </div>
+  </div>
+  <p style="text-align:center;color:rgba(255,255,255,0.75);font-size:11.5px;margin-top:20px;letter-spacing:0.04em;">Par <b style="color:#fff;">KINVOS</b></p>
+</div>
+
+<!-- ============ ECRAN DE CONNEXION ============ -->
+<div id="ecran-connexion" style="display:none;">
+  <div class="carte-connexion-enveloppe">
+  <div class="carte-connexion">
+    <img src="icons/icon-192.png" alt="EasyLaundry" style="display:block;width:88px;height:88px;margin:0 auto 14px auto;border-radius:20px;">
+    <p class="brand" style="text-align:center;">Easy<span>Laundry</span></p>
+    <p class="brand-sub" style="text-align:center;" id="nom-boutique-connexion">Ma Blanchisserie</p>
+    <div class="champ">
+      <label>Nom d'utilisateur</label>
+      <input type="text" id="input-user" autocomplete="username">
+    </div>
+    <div class="champ">
+      <label>Mot de passe</label>
+      <input type="password" id="input-pass" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primaire" onclick="connexion()">Se connecter</button>
+    <div class="erreur-connexion" id="erreur-connexion"></div>
+    <p class="aide-compte">Compte par défaut : <b>admin</b> / <b>admin123</b></p>
+  </div>
+  </div>
+  <p style="text-align:center;color:rgba(255,255,255,0.75);font-size:11.5px;margin-top:20px;letter-spacing:0.04em;">Par <b style="color:#fff;">KINVOS</b></p>
+</div>
+
+<!-- ============ APPLICATION ============ -->
+<div id="app" style="display:none;">
+  <div class="barre-haut">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="icons/icon-192.png" alt="EasyLaundry" style="width:36px;height:36px;border-radius:8px;">
+      <div>
+        <p class="brand" style="font-size:16px;line-height:1.1;">Easy<span>Laundry</span></p>
+        <p style="margin:0;font-size:11px;color:#d8c9a3;line-height:1.1;" id="nom-boutique-barre"></p>
+      </div>
+    </div>
+    <div class="info-utilisateur">
+      <span id="nom-utilisateur-connecte"></span>
+      <span class="pastille-role" id="role-utilisateur-connecte"></span>
+      <span id="zone-sauvegarde" style="display:none;">
+        <button class="btn btn-discret" style="padding:6px 12px;font-size:12.5px;" onclick="exporterSauvegarde()">💾 Sauvegarder</button>
+        <button class="btn btn-discret" style="padding:6px 12px;font-size:12.5px;" onclick="document.getElementById('input-restauration').click()">📂 Restaurer</button>
+        <input type="file" id="input-restauration" accept="application/json" style="display:none;" onchange="importerSauvegarde(event)">
+      </span>
+      <a href="#" class="lien-deconnexion" onclick="deconnexion();return false;">Se déconnecter</a>
+    </div>
+  </div>
+
+  <div id="banniere-licence" style="display:none;background:var(--alerte-bg);color:var(--alerte-txt);padding:9px 26px;font-size:13px;font-weight:600;text-align:center;"></div>
+
+  <div class="onglets" id="barre-onglets"></div>
+
+  <div class="contenu">
+
+    <!-- VUE NOUVELLE COMMANDE -->
+    <div class="vue" id="vue-commandes">
+      <div class="entete-vue" style="margin-bottom:14px;">
+        <h2>🧺 Nouvelle commande</h2>
+        <div class="barre-actions">
+          <button class="btn btn-discret" onclick="ouvrirModaleDepense()">💸 Enregistrer une dépense</button>
+        </div>
+      </div>
+      <div class="grille-caisse">
+        <div class="zone-panier">
+          <div class="champ" style="display:flex; gap:10px;">
+            <div style="flex:1;">
+              <label>Nom du client *</label>
+              <input type="text" id="commande-client-nom" placeholder="Ex : Awa DOSSOU" oninput="rechercherClientAuto()">
+            </div>
+            <div style="flex:1;">
+              <label>Téléphone du client *</label>
+              <input type="text" id="commande-client-telephone" placeholder="Ex : 01 90 00 00 00" oninput="rechercherClientAuto()">
+            </div>
+          </div>
+          <div id="suggestion-client" style="margin-bottom:10px;"></div>
+
+          <div class="recherche-produit">
+            <input type="text" id="recherche-caisse" placeholder="Rechercher un service (lavage, repassage...) puis Entrée" autocomplete="off">
+            <button class="btn btn-accent" onclick="rechercherEtAjouter()">Ajouter</button>
+          </div>
+          <div id="suggestions-caisse"></div>
+          <table>
+            <thead><tr><th>Service</th><th>Prix unit.</th><th>Qté</th><th>Sous-total</th><th></th></tr></thead>
+            <tbody id="corps-panier"></tbody>
+          </table>
+        </div>
+        <div class="panneau-resume">
+          <div class="label-panneau">Total de la commande</div>
+          <div class="total-caisse" id="total-caisse">0 FCFA</div>
+
+          <div class="label-panneau">Mode de paiement</div>
+          <div class="modes-paiement" id="modes-paiement">
+            <button class="mode-btn selectionne" data-mode="especes" onclick="choisirModePaiement('especes')">Espèces</button>
+            <button class="mode-btn" data-mode="carte" onclick="choisirModePaiement('carte')">Carte</button>
+            <button class="mode-btn" data-mode="mobile" onclick="choisirModePaiement('mobile')">Mobile</button>
+            <button class="mode-btn" data-mode="du" onclick="choisirModePaiement('du')">À régler au retrait</button>
+          </div>
+
+          <div class="label-panneau">Montant reçu</div>
+          <input type="number" id="montant-recu" placeholder="0" oninput="calculerMonnaie()" style="width:100%;padding:11px;border:1.5px solid var(--ligne);border-radius:6px;font-size:15px;">
+          <div class="monnaie-rendue" id="monnaie-rendue"></div>
+
+          <button class="btn btn-accent" style="width:100%;margin-top:18px;padding:14px;" id="bouton-valider-vente" onclick="validerCommande()">✔ Créer la commande</button>
+          <button class="btn btn-discret" style="width:100%;margin-top:8px;" id="bouton-annuler-vente" onclick="annulerCommande()">✖ Annuler</button>
+        </div>
+      </div>
+
+      <h3 style="color:var(--ink);font-size:15px;margin-top:28px;">Commandes du jour</h3>
+      <table>
+        <thead><tr><th>N°</th><th>Client</th><th>Heure</th><th>Total</th><th>Paiement</th><th>Statut</th><th></th></tr></thead>
+        <tbody id="corps-historique-ventes"></tbody>
+      </table>
+    </div>
+
+    <!-- VUE SERVICES & TARIFS -->
+    <div class="vue" id="vue-produits">
+      <div class="entete-impression"><h2>Services & Tarifs</h2><p class="entete-boutique-info"></p><p></p></div>
+      <div class="entete-vue">
+        <h2>🏷️ Services & Tarifs</h2>
+        <div class="barre-actions">
+          <input type="text" id="recherche-produits" placeholder="Rechercher..." oninput="rafraichirProduits()" style="padding:9px 12px;border:1.5px solid var(--ligne);border-radius:6px;">
+          <button class="btn btn-accent" onclick="ouvrirModaleProduit()">+ Nouveau service</button>
+          <button class="bouton-imprimer" onclick="imprimerVue('vue-produits','Services & Tarifs')">🖨 Imprimer</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Service</th><th>Tarification</th><th>Prix</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="corps-produits"></tbody>
+      </table>
+    </div>
+
+    <!-- VUE CLIENTS -->
+    <div class="vue" id="vue-fournisseurs">
+      <div class="entete-impression"><h2>Liste des clients</h2><p class="entete-boutique-info"></p><p></p></div>
+      <div class="entete-vue">
+        <h2>👥 Clients</h2>
+        <div class="barre-actions">
+          <input type="text" id="recherche-clients" placeholder="Rechercher..." oninput="rafraichirFournisseurs()" style="padding:9px 12px;border:1.5px solid var(--ligne);border-radius:6px;">
+          <button class="btn btn-accent" onclick="ouvrirModaleFournisseur()">+ Nouveau client</button>
+          <button class="bouton-imprimer" onclick="imprimerVue('vue-fournisseurs','Liste des clients')">🖨 Imprimer</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Nom</th><th>Téléphone</th><th>Adresse</th><th>Commandes</th><th>Actions</th></tr></thead>
+        <tbody id="corps-fournisseurs"></tbody>
+      </table>
+    </div>
+
+    <!-- VUE SUIVI DES COMMANDES -->
+    <div class="vue" id="vue-suivi">
+      <div class="entete-impression"><h2>Suivi des commandes</h2><p class="entete-boutique-info"></p><p></p></div>
+      <div class="entete-vue">
+        <h2>📋 Suivi des commandes</h2>
+        <div class="barre-actions">
+          <select id="suivi-filtre-statut" onchange="rafraichirSuivi()" style="padding:9px 12px;border:1.5px solid var(--ligne);border-radius:6px;">
+            <option value="">Tous les statuts</option>
+            <option value="recu">Reçu</option>
+            <option value="en_cours">En cours</option>
+            <option value="pret">Prêt</option>
+            <option value="livre">Livré</option>
+          </select>
+          <input type="text" id="suivi-recherche" placeholder="N° commande ou client..." oninput="rafraichirSuivi()" style="padding:9px 12px;border:1.5px solid var(--ligne);border-radius:6px;">
+          <button class="bouton-imprimer" onclick="imprimerVue('vue-suivi','Suivi des commandes')">🖨 Imprimer</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>N°</th><th>Client</th><th>Téléphone</th><th>Date</th><th>Total</th><th>Paiement</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="corps-suivi"></tbody>
+      </table>
+    </div>
+
+    <!-- VUE COMMANDES EN ATTENTE / RETARD -->
+    <div class="vue" id="vue-alertes">
+      <div class="entete-impression"><h2>Commandes en attente</h2><p class="entete-boutique-info"></p><p></p></div>
+      <div class="entete-vue"><h2>⚠ Commandes en attente</h2>
+        <div class="barre-actions">
+          <button class="btn btn-discret" onclick="rafraichirAlertes()">🔄 Actualiser</button>
+          <button class="bouton-imprimer" onclick="imprimerVue('vue-alertes','Commandes en attente')">🖨 Imprimer</button>
+        </div>
+      </div>
+      <p style="color:var(--texte-clair,#5c6884); background:#fff; border:1px solid var(--ligne); border-radius:10px; padding:12px 16px; font-size:13px; margin-bottom:16px;">
+        Commandes non encore livrées, classées de la plus ancienne à la plus récente. Celles de plus de <b id="seuil-retard-texte">2 jours</b> sont signalées en retard.
+      </p>
+      <div id="zone-alertes"></div>
+    </div>
+
+    <!-- VUE RAPPORTS -->
+    <div class="vue" id="vue-rapports">
+      <div class="entete-impression"><h2 id="titre-impression-rapport">Rapport d'activité</h2><p class="entete-boutique-info"></p><p id="sous-titre-impression-rapport"></p></div>
+      <div class="entete-vue">
+        <h2>📊 Rapports</h2>
+        <div class="barre-actions">
+          <button class="bouton-imprimer" onclick="imprimerVue('vue-rapports','Rapport d\'activité')">🖨 Imprimer</button>
+        </div>
+      </div>
+      <div class="barre-actions" style="margin-bottom:18px;background:#fff;border:1px solid var(--ligne);border-radius:8px;padding:14px;">
+        <button class="btn btn-discret" onclick="definirPeriodeRapide(0)">Aujourd'hui</button>
+        <button class="btn btn-discret" onclick="definirPeriodeRapide(7)">7 derniers jours</button>
+        <button class="btn btn-discret" onclick="definirPeriodeRapide(30)">30 derniers jours</button>
+        <span style="width:1px;background:var(--ligne);align-self:stretch;"></span>
+        <label style="font-size:12.5px;color:var(--texte-clair);">Du <input type="date" id="rapport-date-debut" style="padding:7px 9px;border:1.5px solid var(--ligne);border-radius:6px;"></label>
+        <label style="font-size:12.5px;color:var(--texte-clair);">Au <input type="date" id="rapport-date-fin" style="padding:7px 9px;border:1.5px solid var(--ligne);border-radius:6px;"></label>
+        <button class="btn btn-accent" onclick="afficherRapportPeriode()">Afficher</button>
+      </div>
+      <div class="cartes-stats" id="cartes-stats-rapport"></div>
+      <h3 style="color:var(--ink);font-size:15px;">Services les plus demandés</h3>
+      <table>
+        <thead><tr><th>Service</th><th>Quantité</th><th>Montant total</th></tr></thead>
+        <tbody id="corps-top-produits"></tbody>
+      </table>
+    </div>
+
+    <!-- VUE UTILISATEURS -->
+    <div class="vue" id="vue-utilisateurs">
+      <div class="entete-vue">
+        <h2>👤 Utilisateurs</h2>
+        <div class="barre-actions">
+          <button class="btn btn-accent" onclick="ouvrirModaleUtilisateur()">+ Nouvel utilisateur</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Identifiant</th><th>Nom complet</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
+        <tbody id="corps-utilisateurs"></tbody>
+      </table>
+    </div>
+
+    <!-- VUE PARAMETRES -->
+    <div class="vue" id="vue-parametres">
+      <div class="entete-vue"><h2>⚙️ Paramètres</h2></div>
+      <div style="background:#fff;border:1px solid var(--ligne);border-radius:var(--radius);padding:24px;max-width:460px;">
+        <div class="champ">
+          <label>Nom de la blanchisserie</label>
+          <input type="text" id="param-nom-boutique" placeholder="Ex : EasyLaundry Cotonou">
+        </div>
+        <div class="champ">
+          <label>IFU</label>
+          <input type="text" id="param-ifu" placeholder="Numéro IFU">
+        </div>
+        <div class="champ">
+          <label>Contact</label>
+          <input type="text" id="param-contact" placeholder="Téléphone / WhatsApp">
+        </div>
+        <div class="champ">
+          <label>Adresse</label>
+          <input type="text" id="param-adresse" placeholder="Quartier, ville">
+        </div>
+        <div class="champ">
+          <label>Seuil de retard (jours sans livraison)</label>
+          <input type="number" id="param-seuil-retard" min="1" value="2">
+        </div>
+        <p style="font-size:12px;color:var(--texte-clair);margin-top:-8px;">Ces informations apparaissent sur l'écran de connexion, la barre du haut, les tickets et les rapports imprimés. Le logiciel reste « EasyLaundry ».</p>
+        <button class="btn btn-accent" onclick="enregistrerParametres()">Enregistrer</button>
+      </div>
+
+      <div style="background:#fff;border:1px solid var(--ligne);border-radius:var(--radius);padding:24px;max-width:460px;margin-top:20px;">
+        <h3 style="margin:0 0 14px 0;color:var(--ink);font-family:Georgia,serif;">🔒 Licence</h3>
+        <div class="champ">
+          <label>Code appareil (à transmettre à KINVOS)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="code-appareil-parametres" readonly style="font-family:monospace;letter-spacing:0.04em;font-weight:700;">
+            <button type="button" class="btn btn-discret" style="white-space:nowrap;" onclick="copierTexte('code-appareil-parametres')">Copier</button>
+          </div>
+        </div>
+        <p id="statut-licence-parametres" style="font-size:13.5px;color:var(--texte-clair);margin:6px 0 18px 0;"></p>
+        <div class="champ">
+          <label>Nouveau code d'activation (pour renouveler)</label>
+          <input type="text" id="param-nouveau-code-licence" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+        </div>
+        <button class="btn btn-accent" onclick="renouvelerLicenceDepuisParametres()">Mettre à jour la licence</button>
+        <div class="erreur-connexion" id="erreur-renouvellement-licence"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ MODALE SERVICE ============ -->
+<div class="fond-modale" id="modale-produit">
+  <div class="modale">
+    <h3 id="titre-modale-produit">Nouveau service</h3>
+    <input type="hidden" id="produit-id">
+    <div class="champ"><label>Nom du service *</label><input type="text" id="produit-nom" placeholder="Ex : Lavage & repassage - Chemise"></div>
+    <div class="champ"><label>Tarification *</label>
+      <select id="produit-type-tarif">
+        <option value="piece">À la pièce</option>
+        <option value="kg">Au kilo</option>
+      </select>
+    </div>
+    <div class="champ"><label id="label-produit-prix">Prix par pièce (FCFA) *</label><input type="number" id="produit-prix-vente"></div>
+    <div class="actions-modale">
+      <button class="btn btn-discret" onclick="fermerModale('modale-produit')">Annuler</button>
+      <button class="btn btn-accent" onclick="enregistrerProduit()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE CLIENT ============ -->
+<div class="fond-modale" id="modale-fournisseur">
+  <div class="modale">
+    <h3 id="titre-modale-fournisseur">Nouveau client</h3>
+    <input type="hidden" id="fournisseur-id">
+    <div class="champ"><label>Nom *</label><input type="text" id="fournisseur-nom"></div>
+    <div class="champ"><label>Téléphone *</label><input type="text" id="fournisseur-telephone"></div>
+    <div class="champ"><label>Adresse</label><input type="text" id="fournisseur-adresse"></div>
+    <div class="actions-modale">
+      <button class="btn btn-discret" onclick="fermerModale('modale-fournisseur')">Annuler</button>
+      <button class="btn btn-accent" onclick="enregistrerFournisseur()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE UTILISATEUR ============ -->
+<div class="fond-modale" id="modale-utilisateur">
+  <div class="modale">
+    <h3 id="titre-modale-utilisateur">Nouvel utilisateur</h3>
+    <input type="hidden" id="util-id">
+    <div class="champ"><label>Nom d'utilisateur *</label><input type="text" id="util-nom-utilisateur"></div>
+    <div class="champ"><label>Nom complet</label><input type="text" id="util-nom-complet"></div>
+    <div class="champ"><label>Mot de passe *</label><input type="password" id="util-mdp"></div>
+    <div class="champ"><label>Rôle</label>
+      <select id="util-role"><option value="agent">Agent</option><option value="admin">Administrateur</option></select>
+    </div>
+    <div class="actions-modale">
+      <button class="btn btn-discret" onclick="fermerModale('modale-utilisateur')">Annuler</button>
+      <button class="btn btn-accent" id="bouton-enregistrer-utilisateur" onclick="enregistrerUtilisateur()">Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE DEPENSE ============ -->
+<div class="fond-modale" id="modale-depense">
+  <div class="modale">
+    <h3>Nouvelle dépense</h3>
+    <div class="champ"><label>Motif *</label><input type="text" id="depense-motif" placeholder="Ex : Transport, produits d'entretien..."></div>
+    <div class="champ"><label>Montant (FCFA) *</label><input type="number" id="depense-montant"></div>
+    <div class="actions-modale">
+      <button class="btn btn-discret" onclick="fermerModale('modale-depense')">Annuler</button>
+      <button class="btn btn-accent" onclick="enregistrerDepense()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TICKET DE COMMANDE (impression) ============ -->
+<div id="zone-ticket-impression"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
